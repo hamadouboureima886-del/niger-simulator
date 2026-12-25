@@ -16,63 +16,71 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 createWorld(scene);
 
-const player = createPlayer(scene);
-createVehicle(scene);
+createPlayer(scene);
 
-const joystick = document.createElement("div");
-joystick.innerHTML = `
-<div id="joy-base"><div id="joy-stick"></div></div>
+const vehicleData = createVehicle(scene);
+const car = vehicleData.car;
+const wheels = vehicleData.wheels;
+
+let gas = false;
+let brake = false;
+let left = false;
+let right = false;
+let speed = 0;
+
+const controls = document.createElement("div");
+controls.innerHTML = `
+<div id="drive-controls">
+  <button id="left">◀</button>
+  <button id="right">▶</button>
+  <button id="brake">FREIN</button>
+  <button id="gas">ACCÉLÉRER</button>
+</div>
 `;
-document.body.appendChild(joystick);
+
+document.body.appendChild(controls);
 
 const style = document.createElement("style");
 style.textContent = `
-#joy-base {
- position:fixed; bottom:35px; left:25px;
- width:120px;height:120px;border-radius:50%;
- background:#ffffff55;border:2px solid white;
- display:none;touch-action:none;z-index:10;
+#drive-controls {
+ position:fixed;
+ bottom:25px;
+ right:15px;
+ display:none;
+ gap:10px;
+ z-index:20;
+ align-items:center;
 }
-#joy-stick {
- width:45px;height:45px;border-radius:50%;
- background:#159957;border:2px solid white;
- position:absolute;left:36px;top:36px;
+#drive-controls button {
+ border:2px solid white;
+ border-radius:14px;
+ background:#17232ecc;
+ color:white;
+ font-weight:bold;
+ padding:18px 13px;
+ touch-action:none;
+}
+#drive-controls button:active {
+ background:#159957;
 }
 `;
 document.head.appendChild(style);
 
-let active = false;
-let dx = 0, dz = 0;
-
-const base = document.getElementById("joy-base");
-const stick = document.getElementById("joy-stick");
-
-base.addEventListener("pointerdown", e => {
- active = true;
- base.setPointerCapture(e.pointerId);
- moveJoy(e);
-});
-
-base.addEventListener("pointermove", e => {
- if (active) moveJoy(e);
-});
-
-function moveJoy(e) {
- const rect = base.getBoundingClientRect();
- dx = Math.max(-1, Math.min(1, (e.clientX - rect.left - 60) / 40));
- dz = Math.max(-1, Math.min(1, (e.clientY - rect.top - 60) / 40));
- stick.style.transform = `translate(${dx*35}px,${dz*35}px)`;
+function hold(id, setter) {
+ const button = document.getElementById(id);
+ button.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  setter(true);
+ });
+ button.addEventListener("pointerup", () => setter(false));
+ button.addEventListener("pointercancel", () => setter(false));
+ button.addEventListener("pointerleave", () => setter(false));
 }
 
-function stopJoy() {
- active = false;
- dx = 0;
- dz = 0;
- stick.style.transform = "translate(0,0)";
-}
-
-base.addEventListener("pointerup", stopJoy);
-base.addEventListener("pointercancel", stopJoy);
+hold("gas", v => gas = v);
+hold("brake", v => brake = v);
+hold("left", v => left = v);
+hold("right", v => right = v);
 
 function resize() {
  const w = canvas.clientWidth;
@@ -81,23 +89,44 @@ function resize() {
  camera.updateProjectionMatrix();
  renderer.setSize(w, h, false);
 }
+
 window.addEventListener("resize", resize);
 resize();
+
+let started = false;
 
 function animate() {
  requestAnimationFrame(animate);
 
- player.position.x += dx * 0.09;
- player.position.z += dz * 0.09;
+ if (gas) speed = Math.min(speed + 0.004, 0.16);
+ else if (brake) speed = Math.max(speed - 0.008, -0.07);
+ else speed *= 0.98;
 
- camera.position.set(player.position.x, 5, player.position.z + 10);
- camera.lookAt(player.position.x, 1, player.position.z);
+ if (left) car.rotation.y += 0.025;
+ if (right) car.rotation.y -= 0.025;
+
+ car.position.x += Math.sin(car.rotation.y) * speed;
+ car.position.z += Math.cos(car.rotation.y) * speed;
+
+ wheels.forEach(wheel => {
+  wheel.rotation.x += speed * 2;
+ });
+
+ camera.position.set(
+  car.position.x - Math.sin(car.rotation.y) * 8,
+  5,
+  car.position.z - Math.cos(car.rotation.y) * 8
+ );
+
+ camera.lookAt(car.position.x, 1, car.position.z);
 
  renderer.render(scene, camera);
 }
 
 playButton.addEventListener("click", () => {
+ if (started) return;
+ started = true;
  loading.style.display = "none";
- base.style.display = "block";
+ document.getElementById("drive-controls").style.display = "flex";
  animate();
 });
