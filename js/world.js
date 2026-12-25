@@ -10,65 +10,87 @@ export function createWorld(scene) {
   sun.position.set(30, 60, 20);
   scene.add(sun);
 
+  function block(x,y,z,w,h,d,color) {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w,h,d),
+      new THREE.MeshStandardMaterial({color})
+    );
+    mesh.position.set(x,y,z);
+    scene.add(mesh);
+    return mesh;
+  }
+
   // Terrain
   const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(1000, 1000),
-    new THREE.MeshStandardMaterial({ color: 0xc69c6d })
+    new THREE.PlaneGeometry(1000,1000),
+    new THREE.MeshStandardMaterial({color:0xc69c6d})
   );
-  ground.rotation.x = -Math.PI / 2;
-  ground.position.y = -0.1;
+  ground.rotation.x = -Math.PI/2;
   scene.add(ground);
 
-  // Route principale
-  const road = new THREE.Mesh(
-    new THREE.PlaneGeometry(12, 300),
-    new THREE.MeshStandardMaterial({ color: 0x333333 })
-  );
-  road.rotation.x = -Math.PI / 2;
-  road.position.y = 0.01;
-  scene.add(road);
+  // Route
+  block(0,0.02,0,12,0.04,300,0x303030);
+
+  for(let z=-140;z<150;z+=12) {
+    block(0,0.06,z,0.25,0.02,5,0xffffff);
+  }
 
   // Maisons
-  function house(x, z, color) {
-    const building = new THREE.Mesh(
-      new THREE.BoxGeometry(7, 4, 7),
-      new THREE.MeshStandardMaterial({ color })
-    );
-    building.position.set(x, 2, z);
-    scene.add(building);
-
-    const door = new THREE.Mesh(
-      new THREE.BoxGeometry(1.2, 2.2, 0.15),
-      new THREE.MeshStandardMaterial({ color: 0x54321f })
-    );
-    door.position.set(x, 1.1, z + 3.58);
-    scene.add(door);
+  function house(x,z,color) {
+    block(x,2,z,7,4,7,color);
+    block(x,1,z+3.6,1.2,2,0.15,0x54321f);
+    block(x,4.1,z,7.4,0.25,7.4,0xb58a5c);
   }
 
-  house(-12, -15, 0xd9ad78);
-  house(12, -15, 0xe6c18b);
-  house(-12, 15, 0xc99b68);
-  house(12, 15, 0xe0b77e);
+  house(-13,-15,0xd9ad78);
+  house(13,-15,0xe6c18b);
+  house(-13,15,0xc99b68);
+  house(13,15,0xe0b77e);
 
-  // Arbres
-  function tree(x, z) {
+  // Mosquée
+  block(-22,3,-25,12,6,12,0xf0dfbd);
+
+  // Dôme
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(3,24,24),
+    new THREE.MeshStandardMaterial({color:0x159957})
+  );
+  dome.scale.y=0.7;
+  dome.position.set(-22,6.3,-25);
+  scene.add(dome);
+
+  // Minaret
+  block(-22,9,-32,2,12,2,0xf0dfbd);
+
+  const top = new THREE.Mesh(
+    new THREE.ConeGeometry(1.5,3,4),
+    new THREE.MeshStandardMaterial({color:0x159957})
+  );
+  top.position.set(-22,16.5,-32);
+  scene.add(top);
+
+  // Palmiers simplifiés
+  function tree(x,z) {
     const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.3, 0.4, 3),
-      new THREE.MeshStandardMaterial({ color: 0x70452b })
+      new THREE.CylinderGeometry(0.25,0.4,5,8),
+      new THREE.MeshStandardMaterial({color:0x70452b})
     );
-    trunk.position.set(x, 1.5, z);
+    trunk.position.set(x,2.5,z);
     scene.add(trunk);
 
-    const leaves = new THREE.Mesh(
-      new THREE.SphereGeometry(2, 12, 12),
-      new THREE.MeshStandardMaterial({ color: 0x347c35 })
-    );
-    leaves.position.set(x, 3.5, z);
-    scene.add(leaves);
+    for(let i=0;i<5;i++) {
+      const leaf = new THREE.Mesh(
+        new THREE.ConeGeometry(1.2,5,5),
+        new THREE.MeshStandardMaterial({color:0x347c35})
+      );
+      leaf.rotation.z=Math.PI/2;
+      leaf.position.set(x+(i-2)*0.7,5,z);
+      scene.add(leaf);
+    }
   }
 
-  tree(-9, -5);
-  tree(9, -5);
-  tree(-9, 25);
-  tree(9, 25);
+  tree(-10,-5);
+  tree(10,-5);
+  tree(-10,25);
+  tree(10,25);
 }
