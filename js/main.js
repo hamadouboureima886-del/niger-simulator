@@ -22,12 +22,7 @@ const vehicleData = createVehicle(scene);
 const car = vehicleData.car;
 const wheels = vehicleData.wheels;
 
-let gas = false;
-let brake = false;
-let left = false;
-let right = false;
-let speed = 0;
-
+// Commandes de conduite
 const controls = document.createElement("div");
 controls.innerHTML = `
 <div id="drive-controls">
@@ -37,9 +32,9 @@ controls.innerHTML = `
   <button id="gas">ACCÉLÉRER</button>
 </div>
 `;
-
 document.body.appendChild(controls);
 
+// Style des commandes
 const style = document.createElement("style");
 style.textContent = `
 #drive-controls {
@@ -66,15 +61,50 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+// Compteur de vitesse
+const speedometer = document.createElement("div");
+
+speedometer.innerHTML = `
+  <div style="font-size:13px">VITESSE</div>
+  <strong id="speed-value" style="font-size:32px">0</strong>
+  <span>KM/H</span>
+`;
+
+Object.assign(speedometer.style, {
+  position: "fixed",
+  top: "85px",
+  right: "15px",
+  padding: "12px 20px",
+  background: "#101820dd",
+  color: "white",
+  border: "2px solid #159957",
+  borderRadius: "12px",
+  textAlign: "center",
+  display: "none",
+  zIndex: "30"
+});
+
+document.body.appendChild(speedometer);
+
+// États des commandes
+let gas = false;
+let brake = false;
+let left = false;
+let right = false;
+let speed = 0;
+
 function hold(id, setter) {
  const button = document.getElementById(id);
+
  button.addEventListener("pointerdown", e => {
   e.preventDefault();
+  button.setPointerCapture(e.pointerId);
   setter(true);
  });
+
  button.addEventListener("pointerup", () => setter(false));
  button.addEventListener("pointercancel", () => setter(false));
- button.addEventListener("pointerleave", () => setter(false));
+ button.addEventListener("lostpointercapture", () => setter(false));
 }
 
 hold("gas", v => gas = v);
@@ -82,9 +112,11 @@ hold("brake", v => brake = v);
 hold("left", v => left = v);
 hold("right", v => right = v);
 
+// Adaptation à l'écran
 function resize() {
  const w = canvas.clientWidth;
  const h = canvas.clientHeight;
+
  camera.aspect = w / h;
  camera.updateProjectionMatrix();
  renderer.setSize(w, h, false);
@@ -112,6 +144,11 @@ function animate() {
   wheel.rotation.x += speed * 2;
  });
 
+ // Mise à jour du compteur
+ document.getElementById("speed-value").textContent =
+  Math.round(Math.abs(speed) * 500);
+
+ // Caméra qui suit la voiture
  camera.position.set(
   car.position.x - Math.sin(car.rotation.y) * 8,
   5,
@@ -125,8 +162,11 @@ function animate() {
 
 playButton.addEventListener("click", () => {
  if (started) return;
+
  started = true;
  loading.style.display = "none";
  document.getElementById("drive-controls").style.display = "flex";
+ speedometer.style.display = "block";
+
  animate();
 });
