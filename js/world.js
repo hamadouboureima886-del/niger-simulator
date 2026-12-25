@@ -2,23 +2,25 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
 export function createWorld(scene) {
-  // Ciel
+
   scene.background = new THREE.Color(0x87ceeb);
 
-  // Lumière du soleil
+  // Lumière naturelle
   const sunlight = new THREE.DirectionalLight(0xffffff, 2);
   sunlight.position.set(50, 80, 30);
   scene.add(sunlight);
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+  scene.add(new THREE.HemisphereLight(0x87ceeb, 0xc69c6d, 1.5));
 
-  // Sol sablonneux
-  const groundGeometry = new THREE.PlaneGeometry(500, 500);
-  const groundMaterial = new THREE.MeshStandardMaterial({
-    color: 0xc69c6d
-  });
+  // Terrain du Niger
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(1000, 1000),
+    new THREE.MeshStandardMaterial({
+      color: 0xc69c6d,
+      roughness: 1
+    })
+  );
 
-  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.1;
   scene.add(ground);
@@ -28,6 +30,7 @@ export function createWorld(scene) {
     new THREE.SphereGeometry(8, 32, 32),
     new THREE.MeshBasicMaterial({ color: 0xffd45c })
   );
+
   sun.position.set(60, 70, -100);
   scene.add(sun);
 
