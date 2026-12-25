@@ -4,37 +4,54 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.m
 export function createVehicle(scene) {
   const car = new THREE.Group();
 
+  const paint = new THREE.MeshStandardMaterial({
+    color: 0x16834a,
+    metalness: 0.65,
+    roughness: 0.3
+  });
+
+  const glass = new THREE.MeshStandardMaterial({
+    color: 0x172b3a,
+    metalness: 0.4,
+    roughness: 0.2
+  });
+
+  function part(geometry, material, x, y, z) {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(x, y, z);
+    car.add(mesh);
+    return mesh;
+  }
+
   // Carrosserie
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(2, 0.7, 4),
-    new THREE.MeshStandardMaterial({ color: 0x16834a })
-  );
-  body.position.y = 0.8;
-  car.add(body);
+  part(new THREE.BoxGeometry(2,0.65,4),paint,0,0.8,0);
 
   // Habitacle
-  const cabin = new THREE.Mesh(
-    new THREE.BoxGeometry(1.5, 0.8, 2),
-    new THREE.MeshStandardMaterial({ color: 0x222b35 })
-  );
-  cabin.position.set(0, 1.5, -0.2);
-  car.add(cabin);
+  part(new THREE.BoxGeometry(1.65,0.8,2),glass,0,1.5,-0.2);
 
   // Roues
-  for (const x of [-1.05, 1.05]) {
-    for (const z of [-1.3, 1.3]) {
-      const wheel = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.45, 0.45, 0.25, 24),
-        new THREE.MeshStandardMaterial({ color: 0x171717 })
+  const wheels = [];
+  for (const x of [-1.05,1.05]) {
+    for (const z of [-1.3,1.3]) {
+      const wheel = part(
+        new THREE.CylinderGeometry(0.43,0.43,0.25,24),
+        new THREE.MeshStandardMaterial({color:0x151515}),
+        x,0.45,z
       );
-      wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(x, 0.45, z);
-      car.add(wheel);
+      wheel.rotation.z = Math.PI/2;
+      wheels.push(wheel);
     }
   }
 
-  car.position.set(4, 0, 0);
+  // Phares
+  for (const x of [-0.65,0.65]) {
+    part(new THREE.BoxGeometry(0.4,0.2,0.1),
+      new THREE.MeshStandardMaterial({color:0xffffcc}),
+      x,0.85,2.05);
+  }
+
+  car.position.set(4,0,0);
   scene.add(car);
 
-  return car;
+  return { car, wheels };
 }
